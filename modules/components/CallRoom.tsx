@@ -111,12 +111,7 @@ const CallRoom = ({ apiKey, userToken, user, callId }: Props) => {
         const nextCall = nextVideoClient.call("default", callId, { reuseInstance: true });
         localCall = nextCall;
 
-        await nextCall.join({
-          create: true,
-          data: {
-            members: [{ user_id: user.id }],
-          },
-        });
+        await nextCall.join({ create: true });
 
         const nextChatClient = new StreamChat(apiKey);
         localChatClient = nextChatClient;

@@ -45,25 +45,27 @@ function configureMediaAccess(): void {
 
         const sources = await desktopCapturer.getSources({
           thumbnailSize: { height: 0, width: 0 },
-          types: ["screen", "window"],
+          types: ["screen"],
         });
 
-        const primarySource = sources[0];
-        if (!primarySource) {
+        const fullScreenSource = sources.find((source) => source.id.startsWith("screen:"));
+        const selectedSource = fullScreenSource ?? sources[0];
+
+        if (!selectedSource) {
           callback({});
           return;
         }
 
         callback({
           audio: request.audioRequested ? "loopback" : undefined,
-          video: primarySource,
+          video: selectedSource,
         });
       } catch (error) {
         console.error("[electron] Screen share source selection failed:", error);
         callback({});
       }
     },
-    { useSystemPicker: true },
+    { useSystemPicker: false },
   );
 }
 
