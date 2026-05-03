@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Call,
@@ -14,6 +14,7 @@ import {
 } from "@stream-io/video-react-sdk";
 import { StreamChat, Channel } from "stream-chat";
 
+import { customFetch } from "@api";
 import { Button } from "@ui/components/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@ui/components/card";
 
@@ -38,11 +39,10 @@ type RoomMessage = {
   userName: string;
 };
 
-function toChatChannelId(callId: string): string {
-  const normalized = callId.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
-  const compact = normalized.replace(/-+/g, "-").replace(/^-|-$/g, "");
-  return compact || "default-room";
-}
+type EnsureChannelResponse = {
+  channelId: string;
+  error?: string;
+};
 
 function mapChatMessages(channel: Channel): RoomMessage[] {
   return channel.state.messages
@@ -84,8 +84,6 @@ const CallRoom = ({ apiKey, userToken, user, callId }: Props) => {
   const [isInitializing, setIsInitializing] = useState(true);
   const [isSendingMessage, setIsSendingMessage] = useState(false);
 
-  const chatChannelId = useMemo(() => toChatChannelId(callId), [callId]);
-
   useEffect(() => {
     let isCancelled = false;
     let localVideoClient: StreamVideoClient | null = null;
@@ -124,7 +122,17 @@ const CallRoom = ({ apiKey, userToken, user, callId }: Props) => {
           userToken,
         );
 
-        const nextChannel = nextChatClient.channel("messaging", chatChannelId);
+        const ensureChannelResponse = await customFetch("/api/stream/chat-channel", {
+          body: { roomId: callId },
+          method: "POST",
+        });
+        const ensureChannelPayload = (await ensureChannelResponse.json().catch(() => ({}))) as EnsureChannelResponse;
+
+        if (!ensureChannelResponse.ok || !ensureChannelPayload.channelId) {
+          throw new Error(ensureChannelPayload.error ?? "Unable to initialize room chat channel.");
+        }
+
+        const nextChannel = nextChatClient.channel("messaging", ensureChannelPayload.channelId);
 
         await nextChannel.watch();
 
@@ -182,7 +190,7 @@ const CallRoom = ({ apiKey, userToken, user, callId }: Props) => {
 
       void cleanup();
     };
-  }, [apiKey, callId, chatChannelId, user.id, user.image, user.name, userToken]);
+  }, [apiKey, callId, user.id, user.image, user.name, userToken]);
 
   async function handleLeaveCall() {
     if (call) {

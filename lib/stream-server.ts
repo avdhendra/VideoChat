@@ -26,7 +26,7 @@ function getStreamSecretKey(): string {
   return requireEnv(process.env.STREAM_SECRET_KEY, "STREAM_SECRET_KEY");
 }
 
-function getStreamServerClient(): StreamChat {
+export function getStreamServerClient(): StreamChat {
   if (!globalThis.__videoCallingStreamServerClient) {
     globalThis.__videoCallingStreamServerClient = StreamChat.getInstance(
       getStreamApiKey(),
@@ -35,6 +35,12 @@ function getStreamServerClient(): StreamChat {
   }
 
   return globalThis.__videoCallingStreamServerClient;
+}
+
+export function toStreamChatChannelId(roomId: string): string {
+  const normalized = roomId.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+  const compact = normalized.replace(/-+/g, "-").replace(/^-|-$/g, "");
+  return compact || "default-room";
 }
 
 export async function issueStreamSession(identity: StreamUserIdentity): Promise<{
@@ -56,4 +62,3 @@ export async function issueStreamSession(identity: StreamUserIdentity): Promise<
     user: identity,
   };
 }
-
