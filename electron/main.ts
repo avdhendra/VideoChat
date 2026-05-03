@@ -56,10 +56,16 @@ function configureMediaAccess(): void {
           return;
         }
 
-        callback({
-          audio: request.audioRequested ? "loopback" : undefined,
+        const grantedStreams: Parameters<typeof callback>[0] = {
           video: selectedSource,
-        });
+        };
+
+        // Provide loopback only if it was requested and the platform supports it.
+        if (request.audioRequested && process.platform === "win32") {
+          grantedStreams.audio = "loopbackWithMute";
+        }
+
+        callback(grantedStreams);
       } catch (error) {
         console.error("[electron] Screen share source selection failed:", error);
         callback({});
