@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { getAuthenticatedUser } from "@/lib/session";
 
+import { JoinRoomForm } from "./join-room-form";
 import { LogoutButton } from "./logout-button";
 
 export default async function VideoCallPage() {
@@ -47,6 +48,7 @@ export default async function VideoCallPage() {
             </span>
           </div>
         </Link>
+        <JoinRoomForm />
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           <div className="flex h-56 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-sm text-slate-300">
