@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Video Calling App (Next.js 16 + Electron + PostgreSQL)
 
-## Getting Started
+This project now uses PostgreSQL for authentication data and stores user signup records in a real database.
 
-First, run the development server:
+## Prerequisites
+
+- Node.js `20.9+`
+- Docker Desktop (or Docker Engine + Compose plugin)
+
+## Environment
+
+Copy `.env.example` to `.env.local` and update values for your environment:
+
+```bash
+cp .env.example .env.local
+```
+
+Required:
+
+- `AUTH_TOKEN_SECRET`
+- `DATABASE_URL`
+- `NEXT_PUBLIC_STREAM_API_KEY`
+- `STREAM_SECRET_KEY`
+
+## Database (Docker)
+
+Start PostgreSQL:
+
+```bash
+npm run db:up
+```
+
+View logs:
+
+```bash
+npm run db:logs
+```
+
+Stop PostgreSQL:
+
+```bash
+npm run db:down
+```
+
+## Migrations
+
+Run DB migrations after PostgreSQL is up:
+
+```bash
+npm run db:migrate
+```
+
+Migrations are in `db/migrations` and are tracked in `schema_migrations`.
+
+## Run the App
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+This starts:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Next.js app server
+- Electron shell
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Auth Backend Notes
 
-## Learn More
+- Signup writes users to PostgreSQL `users` table.
+- Login reads users from PostgreSQL and verifies password hash.
+- Session token is stored in an `httpOnly` cookie.
+- DB connections are managed by a shared Postgres pool.
 
-To learn more about Next.js, take a look at the following resources:
+## Stream Video + Chat
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Protected route: `/video-call/[id]`
+- Token endpoint: `POST /api/stream/token` (requires auth cookie)
+- Features enabled in-room:
+  - Stream video call
+  - Stream room chat
+  - Screen sharing via Stream call controls
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Graceful Shutdown
 
-## Deploy on Vercel
+The backend DB pool listens for `SIGINT`, `SIGTERM`, and `beforeExit`, and closes PostgreSQL connections cleanly before process exit.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Quality Checks
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npx tsc --noEmit
+```
